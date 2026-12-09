@@ -1,0 +1,104 @@
+CREATE DATABASE IF NOT EXISTS autogarage CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE autogarage;
+
+CREATE TABLE IF NOT EXISTS users (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  username VARCHAR(60) NOT NULL UNIQUE,
+  full_name VARCHAR(120) NOT NULL,
+  password_hash VARCHAR(255) NOT NULL,
+  role ENUM('garage_owner','service_manager','technician','inventory_staff','accountant') NOT NULL,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS sessions (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  token_hash CHAR(64) NOT NULL UNIQUE,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  last_seen TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  expires_at TIMESTAMP NOT NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  INDEX idx_sessions_expiry (expires_at)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS customers (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  full_name VARCHAR(120) NOT NULL,
+  phone VARCHAR(30) NOT NULL,
+  email VARCHAR(120),
+  address VARCHAR(255),
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_customer_name (full_name),
+  INDEX idx_customer_phone (phone)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS vehicles (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  customer_id BIGINT NOT NULL,
+  make VARCHAR(60) NOT NULL,
+  model VARCHAR(60) NOT NULL,
+  model_year SMALLINT,
+  vin VARCHAR(80) UNIQUE,
+  registration_no VARCHAR(40) UNIQUE,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE RESTRICT,
+  INDEX idx_vehicle_customer (customer_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS mechanics (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT UNIQUE,
+  full_name VARCHAR(120) NOT NULL,
+  phone VARCHAR(30),
+  specialization VARCHAR(100),
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS services (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  service_code VARCHAR(30) NOT NULL UNIQUE,
+  vehicle_id BIGINT NOT NULL,
+  mechanic_id BIGINT,
+  description TEXT NOT NULL,
+  status ENUM('booked','started','in_progress','ready_to_deliver','completed','cancelled') NOT NULL DEFAULT 'booked',
+  appointment_at DATETIME,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (vehicle_id) REFERENCES vehicles(id) ON DELETE RESTRICT,
+  FOREIGN KEY (mechanic_id) REFERENCES mechanics(id) ON DELETE SET NULL,
+  INDEX idx_service_status (status)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS inventory_parts (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  part_name VARCHAR(120) NOT NULL,
+  part_code VARCHAR(60) NOT NULL UNIQUE,
+  quantity INT NOT NULL DEFAULT 0,
+  reorder_level INT NOT NULL DEFAULT 5,
+  unit_price DECIMAL(12,2) NOT NULL DEFAULT 0,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS invoices (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  service_id BIGINT NOT NULL UNIQUE,
+  subtotal DECIMAL(12,2) NOT NULL,
+  discount DECIMAL(12,2) NOT NULL DEFAULT 0,
+  total DECIMAL(12,2) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE RESTRICT
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS payments (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  invoice_id BIGINT NOT NULL,
+  amount DECIMAL(12,2) NOT NULL,
+  method ENUM('cash','online') NOT NULL,
+  payment_status ENUM('paid','pending') NOT NULL DEFAULT 'pending',
+  paid_at DATETIME,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (invoice_id) REFERENCES invoices(id) ON DELETE RESTRICT
+) ENGINE=InnoDB;
