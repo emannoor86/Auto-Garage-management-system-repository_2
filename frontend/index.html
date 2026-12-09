@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Auto Garage Management</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header><div><strong>Auto Garage</strong><small>Management System</small></div><button id="logout" class="secondary hidden">Log out</button></header>
+<main>
+<section id="loginCard" class="panel login">
+<h1>Welcome back</h1><p>Sign in to your garage workspace.</p>
+<form id="loginForm">
+<label>Username<input id="username" autocomplete="username" required></label>
+<label>Password<input id="password" type="password" autocomplete="current-password" required></label>
+<button type="submit">Sign in</button><p id="loginError" class="error"></p>
+</form></section>
+<section id="app" class="hidden">
+<div class="welcome"><div><h1 id="hello">Dashboard</h1><p id="role"></p></div></div>
+<div class="stats"><article><span>Access level</span><strong id="roleCard">—</strong></article><article><span>Shared system</span><strong>Connected</strong></article></div>
+<section class="panel">
+<div class="sectionHead"><div><h2>Customers</h2><p>Customer records shared across authorized users.</p></div><input id="search" placeholder="Search name or phone"></div>
+<form id="customerForm" class="formGrid">
+<input id="cname" placeholder="Customer name" required>
+<input id="phone" placeholder="Phone number" required>
+<input id="email" type="email" placeholder="Email (optional)">
+<input id="address" placeholder="Address (optional)">
+<button type="submit">Add customer</button>
+</form>
+<p id="customerMessage" class="message"></p>
+<div class="tableWrap"><table><thead><tr><th>Name</th><th>Phone</th><th>Email</th><th>Address</th></tr></thead><tbody id="customers"></tbody></table></div>
+</section>
+<section class="panel"><h2>Role permissions</h2><p id="permissionText">Your permissions are checked by the server for every request.</p></section>
+</section>
+</main>
+<footer>Auto Garage Management System · Secure shared workspace</footer>
+<script src="/app.js"></script>
+</body></html>
